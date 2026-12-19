@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 KVM</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">ESP32 KVM</div>
+
+    <div class="control-group">
+      <label for="videoSelect">影像裝置</label>
+      <select id="videoSelect"></select>
+    </div>
+
+    <div class="control-group">
+      <label for="resolutionSelect">解析度</label>
+      <select id="resolutionSelect">
+        <option value="auto">自動（裝置預設）</option>
+        <option value="1920x1080" data-label="1920×1080" selected>1920×1080（最高 FPS）</option>
+        <option value="1280x720" data-label="1280×720">1280×720（最高 FPS）</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="scaleSelect">縮放</label>
+      <select id="scaleSelect">
+        <option value="fit-smooth">適應視窗（平滑）</option>
+        <option value="fit-sharp" selected>適應視窗（銳利）</option>
+        <option value="1to1-css">1:1（CSS 像素）</option>
+        <option value="1to1">1:1（實體像素 / 扣 DPI）</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="audioSelect">音訊</label>
+      <select id="audioSelect">
+        <option value="none">不擷取音訊</option>
+      </select>
+    </div>
+
+    <button id="refreshBtn" title="重新掃描 USB 裝置">重新整理</button>
+    <button id="startBtn" class="primary">開始顯示</button>
+    <button id="stopBtn" class="danger" disabled>停止</button>
+    <button id="snapshotBtn" disabled>截圖</button>
+    <button id="fullscreenBtn" disabled>全螢幕</button>
+
+    <div class="spacer"></div>
+
+    <div class="status-pill">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">未連線</span>
+    </div>
+  </header>
+
+  <section class="kvm-bar" aria-label="ESP32 鍵鼠控制">
+    <div class="control-group">
+      <label for="wsUrlInput">ESP32</label>
+      <input
+        id="wsUrlInput"
+        type="text"
+        value="ws://esp32-kvm.local:81"
+        placeholder="ws://esp32-kvm.local:81"
+        spellcheck="false"
+      />
+    </div>
+
+    <button id="wsConnectBtn" class="primary">連線控制</button>
+    <button id="wsDisconnectBtn" class="danger" disabled>中斷</button>
+
+    <div class="status-pill">
+      <span id="wsStatusDot" class="dot"></span>
+      <span id="wsStatusText">鍵鼠未連線</span>
+      <span id="wsRttText" class="rtt"></span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-group shortcuts">
+      <button id="keyCadBtn" data-kvm-action disabled>Ctrl+Alt+Del</button>
+      <button id="keyAltTabBtn" data-kvm-action disabled>Alt+Tab</button>
+      <button id="keyWinBtn" data-kvm-action disabled>Win</button>
+      <button id="keyEscBtn" data-kvm-action disabled>Esc</button>
+      <button id="pasteTextBtn" data-kvm-action disabled>貼上文字</button>
+      <button id="releaseAllBtn" data-kvm-action disabled title="釋放所有鍵鼠按鍵（防卡鍵）">
+        釋放按鍵
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <label class="toggle-control" title="連線控制且顯示畫面時，隱藏本機滑鼠游標">
+      <input id="hideCursorCheckbox" type="checkbox" checked />
+      <span>隱藏本機游標</span>
+    </label>
+  </section>
+
+  <div id="errorBanner" class="error-banner"></div>
+
+  <main id="stage">
+    <video id="preview" autoplay playsinline></video>
+    <div id="placeholder" class="placeholder">
+      <h2>尚未啟動影像擷取</h2>
+      <p>
+        選擇你的 USB 影像擷取卡後點擊「開始顯示」。<br />
+        第一次使用時瀏覽器會詢問攝影機權限，允許後就會顯示完整的裝置名稱。
+      </p>
+    </div>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

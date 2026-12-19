@@ -1,0 +1,14 @@
+# PlatformIO / IDE
+firmware/.pio/
+firmware/.vscode/
+.vscode/
+firmware/compile_commands.json
+
+# Local secrets & notes
+firmware/include/config.h
+PLAN.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
