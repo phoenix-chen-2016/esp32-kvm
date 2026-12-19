@@ -138,3 +138,9 @@ pio test -e native
 # 前端單元測試（Node.js 內建 test runner，零外部依賴）
 node --test web/test/
 ```
+
+---
+
+## License
+
+本專案採用 [MIT License](LICENSE) 授權。
