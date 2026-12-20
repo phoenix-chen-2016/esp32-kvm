@@ -6,6 +6,7 @@ firmware/compile_commands.json
 
 # Local secrets & notes
 firmware/include/config.h
+certs/
 PLAN.md
 
 # OS / Editor

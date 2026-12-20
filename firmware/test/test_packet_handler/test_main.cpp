@@ -3,6 +3,7 @@
 #include <cstring>
 #include <vector>
 
+#include "auth_hmac.h"
 #include "packet_handler.h"
 
 namespace {
@@ -137,6 +138,60 @@ void test_invalid_packets_do_not_trigger_hid() {
   TEST_ASSERT_EQUAL_INT(0, responder.sendCalls);
 }
 
+void test_hmac_sha256_rfc4231_case2() {
+  // RFC 4231 Test Case 2: key = "Jefe", data = "what do ya want for nothing?"
+  const char* key = "Jefe";
+  const char* data = "what do ya want for nothing?";
+  const uint8_t expected[32] = {
+      0x5b, 0xdc, 0xc1, 0x46, 0xbf, 0x60, 0x75, 0x4e, 0x6a, 0x04, 0x24, 0x26, 0x08, 0x95, 0x75,
+      0xc7, 0x5a, 0x00, 0x3f, 0x08, 0x9d, 0x27, 0x39, 0x83, 0x9d, 0xec, 0x58, 0xb9, 0x64, 0xec,
+      0x38, 0x43,
+  };
+  uint8_t digest[kvm::kAuthDigestSize];
+  kvm::hmacSha256(reinterpret_cast<const uint8_t*>(key), std::strlen(key),
+                  reinterpret_cast<const uint8_t*>(data), std::strlen(data), digest);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(expected, digest, sizeof(expected));
+}
+
+void test_auth_challenge_response_roundtrip() {
+  const uint8_t nonce[kvm::kAuthNonceSize] = {
+      0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+      0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+  };
+  uint8_t challenge[kvm::kAuthChallengePacketSize];
+  kvm::buildAuthChallengePacket(nonce, challenge);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(kvm::PacketType::AuthChallenge), challenge[0]);
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(nonce, challenge + 1, kvm::kAuthNonceSize);
+
+  const char* password = "esp32kvm123";
+  uint8_t response[kvm::kAuthResponsePacketSize];
+  response[0] = static_cast<uint8_t>(kvm::PacketType::AuthResponse);
+  kvm::hmacSha256(reinterpret_cast<const uint8_t*>(password), std::strlen(password), nonce,
+                  sizeof(nonce), response + 1);
+
+  TEST_ASSERT_TRUE(kvm::verifyAuthResponsePacket(
+      response, sizeof(response), reinterpret_cast<const uint8_t*>(password),
+      std::strlen(password), nonce));
+
+  // Wrong password must fail
+  const char* wrongPass = "esp32kvm124";
+  TEST_ASSERT_FALSE(kvm::verifyAuthResponsePacket(
+      response, sizeof(response), reinterpret_cast<const uint8_t*>(wrongPass),
+      std::strlen(wrongPass), nonce));
+
+  // Tampered digest must fail
+  response[10] ^= 0x01;
+  TEST_ASSERT_FALSE(kvm::verifyAuthResponsePacket(
+      response, sizeof(response), reinterpret_cast<const uint8_t*>(password),
+      std::strlen(password), nonce));
+
+  // Result packet encoding
+  uint8_t result[kvm::kAuthResultPacketSize];
+  kvm::buildAuthResultPacket(kvm::AuthStatus::Superseded, result);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(kvm::PacketType::AuthResult), result[0]);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(kvm::AuthStatus::Superseded), result[1]);
+}
+
 }  // namespace
 
 void setUp() {}
@@ -150,5 +205,7 @@ int main() {
   RUN_TEST(test_release_all_packet);
   RUN_TEST(test_ping_echoes_exact_payload);
   RUN_TEST(test_invalid_packets_do_not_trigger_hid);
+  RUN_TEST(test_hmac_sha256_rfc4231_case2);
+  RUN_TEST(test_auth_challenge_response_roundtrip);
   return UNITY_END();
 }

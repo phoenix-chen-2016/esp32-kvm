@@ -66,9 +66,9 @@ void WifiManager::begin() {
 
   startMdns();
 
-  Serial.printf("[WiFi] Ready! WebSocket: ws://%s:%d  (or ws://%s.local:%d)\n",
-                ip().toString().c_str(), WS_SERVER_PORT, MDNS_HOSTNAME, WS_SERVER_PORT);
-  Serial.printf("[WiFi] Setup page: http://%s/  (or http://%s.local/)\n",
+  Serial.printf("[WiFi] Ready! Portal: http(s)://%s/  (or http(s)://%s.local/)\n",
+                ip().toString().c_str(), MDNS_HOSTNAME);
+  Serial.printf("[WiFi] WebSocket: ws(s)://%s/ws  (or ws(s)://%s.local/ws)\n",
                 ip().toString().c_str(), MDNS_HOSTNAME);
 }
 
@@ -145,7 +145,6 @@ void WifiManager::startApFallback() {
 
 void WifiManager::startMdns() {
   if (MDNS.begin(MDNS_HOSTNAME)) {
-    MDNS.addService("ws", "tcp", WS_SERVER_PORT);
     MDNS.addService("http", "tcp", HTTP_SERVER_PORT);
     Serial.printf("[mDNS] Registered %s.local\n", MDNS_HOSTNAME);
   } else {

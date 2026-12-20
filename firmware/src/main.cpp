@@ -12,6 +12,7 @@
 
 #include "hid/hid_manager.h"
 #include "net/config_portal.h"
+#include "net/security_config_store.h"
 #include "net/wifi_config_store.h"
 #include "net/wifi_manager.h"
 #include "net/ws_server.h"
@@ -22,9 +23,10 @@ namespace {
 kvm::HidManager hidManager;
 kvm::PacketHandler packetHandler(hidManager);
 kvm::WifiConfigStore wifiConfigStore;
+kvm::SecurityConfigStore securityConfigStore;
 kvm::WifiManager wifiManager(wifiConfigStore);
-kvm::ConfigPortal configPortal(HTTP_SERVER_PORT, wifiManager, wifiConfigStore);
-kvm::WsServer wsServer(WS_SERVER_PORT, packetHandler, hidManager);
+kvm::ConfigPortal configPortal(HTTP_SERVER_PORT, wifiManager, wifiConfigStore, securityConfigStore);
+kvm::WsServer wsServer(packetHandler, hidManager, securityConfigStore);
 
 }  // namespace
 
@@ -36,7 +38,7 @@ void setup() {
   hidManager.begin();
   wifiManager.begin();
   configPortal.begin();
-  wsServer.begin();
+  wsServer.attach(configPortal.serverHandle(), "/ws");
 }
 
 void loop() {

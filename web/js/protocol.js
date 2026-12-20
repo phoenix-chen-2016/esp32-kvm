@@ -3,7 +3,21 @@ export const PacketType = Object.freeze({
   KEYBOARD: 0x02,
   RELEASE_ALL: 0x03,
   PING: 0x04,
+  AUTH_CHALLENGE: 0x10,
+  AUTH_RESPONSE: 0x11,
+  AUTH_RESULT: 0x12,
 });
+
+export const AuthStatus = Object.freeze({
+  OK: 0x00,
+  INVALID_CREDENTIALS: 0x01,
+  TIMEOUT: 0x02,
+  SUPERSEDED: 0x03,
+  UNAUTHORIZED: 0x04,
+});
+
+export const AUTH_NONCE_SIZE = 16;
+export const AUTH_DIGEST_SIZE = 32;
 
 export const ABS_MOUSE_MAX = 32767;
 export const MOUSE_BUTTON_MASK = 0x07;
@@ -94,4 +108,45 @@ export function decodePong(data) {
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return view.getUint32(1, true);
+}
+
+/**
+ * 解析伺服器傳來的 AuthChallenge 封包（17 bytes）：[0x10, nonce[16]]
+ * @param {ArrayBuffer | Uint8Array} data
+ * @returns {Uint8Array | null}
+ */
+export function decodeAuthChallenge(data) {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  if (bytes.byteLength !== 1 + AUTH_NONCE_SIZE || bytes[0] !== PacketType.AUTH_CHALLENGE) {
+    return null;
+  }
+  return bytes.slice(1);
+}
+
+/**
+ * 編碼 AuthResponse 封包（33 bytes）：[0x11, hmac_sha256[32]]
+ * @param {Uint8Array} digest
+ * @returns {Uint8Array}
+ */
+export function encodeAuthResponse(digest) {
+  if (!(digest instanceof Uint8Array) || digest.byteLength !== AUTH_DIGEST_SIZE) {
+    throw new Error("AuthResponse digest must be 32 bytes");
+  }
+  const out = new Uint8Array(1 + AUTH_DIGEST_SIZE);
+  out[0] = PacketType.AUTH_RESPONSE;
+  out.set(digest, 1);
+  return out;
+}
+
+/**
+ * 解析伺服器傳來的 AuthResult 封包（2 bytes）：[0x12, status]
+ * @param {ArrayBuffer | Uint8Array} data
+ * @returns {number | null}
+ */
+export function decodeAuthResult(data) {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  if (bytes.byteLength !== 2 || bytes[0] !== PacketType.AUTH_RESULT) {
+    return null;
+  }
+  return bytes[1];
 }

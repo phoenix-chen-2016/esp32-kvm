@@ -5,8 +5,9 @@ import { VideoCapture } from "./video_capture.js";
 import { WsClient } from "./ws_client.js";
 
 const STORAGE_KEY_WS_URL = "esp32_kvm_ws_url";
+const STORAGE_KEY_WS_PASS = "esp32_kvm_ws_pass";
 const STORAGE_KEY_HIDE_CURSOR = "esp32_kvm_hide_cursor";
-const DEFAULT_WS_URL = "ws://esp32-kvm.local:81";
+const DEFAULT_WS_URL = "wss://esp32-kvm.local/ws";
 
 const elements = {
   // Video controls
@@ -28,6 +29,7 @@ const elements = {
 
   // ESP32 WebSocket & HID controls
   wsUrlInput: /** @type {HTMLInputElement} */ (document.getElementById("wsUrlInput")),
+  wsPasswordInput: /** @type {HTMLInputElement} */ (document.getElementById("wsPasswordInput")),
   wsConnectBtn: /** @type {HTMLButtonElement} */ (document.getElementById("wsConnectBtn")),
   wsDisconnectBtn: /** @type {HTMLButtonElement} */ (document.getElementById("wsDisconnectBtn")),
   wsStatusDot: /** @type {HTMLElement} */ (document.getElementById("wsStatusDot")),
@@ -87,7 +89,7 @@ function setWsStatus(state, detail) {
   const label = connected
     ? "鍵鼠已連線"
     : connecting
-      ? "連線中..."
+      ? detail || "連線中..."
       : detail || "鍵鼠未連線";
   elements.wsStatusText.textContent = label;
 
@@ -161,21 +163,34 @@ elements.scaleSelect.addEventListener("change", () => videoCapture.applyScaleMod
 // 4. 綁定 ESP32 連線與快捷鍵事件
 const savedUrl = localStorage.getItem(STORAGE_KEY_WS_URL);
 elements.wsUrlInput.value = savedUrl || DEFAULT_WS_URL;
+const savedPass = sessionStorage.getItem(STORAGE_KEY_WS_PASS);
+if (savedPass !== null) {
+  elements.wsPasswordInput.value = savedPass;
+}
 
 const connectEsp32 = () => {
   const url = elements.wsUrlInput.value.trim() || DEFAULT_WS_URL;
+  const password = elements.wsPasswordInput.value;
+  if (!password) {
+    setWsStatus("disconnected", "請輸入連線密碼");
+    elements.wsPasswordInput.focus();
+    return;
+  }
   elements.wsUrlInput.value = url;
   localStorage.setItem(STORAGE_KEY_WS_URL, url);
-  wsClient.connect(url);
+  sessionStorage.setItem(STORAGE_KEY_WS_PASS, password);
+  wsClient.connect(url, password);
 };
 
 elements.wsConnectBtn.addEventListener("click", connectEsp32);
 elements.wsDisconnectBtn.addEventListener("click", () => wsClient.disconnect());
-elements.wsUrlInput.addEventListener("keydown", (event) => {
+const connectOnEnter = (event) => {
   if (event.key === "Enter") {
     connectEsp32();
   }
-});
+};
+elements.wsUrlInput.addEventListener("keydown", connectOnEnter);
+elements.wsPasswordInput.addEventListener("keydown", connectOnEnter);
 
 elements.keyCadBtn.addEventListener("click", () => {
   keyboardController.sendCombo(

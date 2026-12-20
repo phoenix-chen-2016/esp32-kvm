@@ -61,9 +61,19 @@
       <input
         id="wsUrlInput"
         type="text"
-        value="ws://esp32-kvm.local:81"
-        placeholder="ws://esp32-kvm.local:81"
+        value="wss://esp32-kvm.local/ws"
+        placeholder="wss:// 或 ws://esp32-kvm.local/ws"
         spellcheck="false"
+      />
+    </div>
+
+    <div class="control-group">
+      <label for="wsPasswordInput">密碼</label>
+      <input
+        id="wsPasswordInput"
+        type="password"
+        placeholder="連線密碼"
+        autocomplete="current-password"
       />
     </div>
 

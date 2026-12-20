@@ -140,13 +140,22 @@ bool WifiConfigStore::clearAp() const {
 }
 
 bool WifiConfigStore::clearAll() const {
-  Preferences prefs;
-  if (!prefs.begin(kNvsNamespace, false)) {
-    return false;
+  bool ok = true;
+  {
+    Preferences prefs;
+    if (!prefs.begin(kNvsNamespace, false)) {
+      return false;
+    }
+    ok = prefs.clear();
+    prefs.end();
   }
-
-  const bool ok = prefs.clear();
-  prefs.end();
+  {
+    Preferences secPrefs;
+    if (secPrefs.begin("kvm_sec", false)) {
+      secPrefs.clear();
+      secPrefs.end();
+    }
+  }
   return ok;
 }
 
